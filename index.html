@@ -1,0 +1,460 @@
+<html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐播放器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.544.0/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #8b5cf6;
+            --background-color: #0f172a;
+            --card-background: rgba(30, 41, 59, 0.6);
+            --text-color: #f8fafc;
+            --text-secondary: #cbd5e1;
+        }
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif;
+            background-image: linear-gradient(to bottom right, #1e293b, #0f172a);
+            min-height: 100vh;
+        }
+        .glass-morphism {
+            background: var(--card-background);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .lyrics-container {
+            max-height: 250px; /* Reduced height for mobile */
+            overflow-y: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .lyrics-container::-webkit-scrollbar {
+            display: none;
+        }
+        .lyric-line {
+            transition: all 0.3s ease;
+            opacity: 0.6;
+        }
+        .lyric-line.active {
+            opacity: 1;
+            transform: scale(1.05);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        .audio-wave {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 2px;
+            height: 80px;
+            padding: 10px 0;
+            width: 100%;
+        }
+        .audio-wave .bar {
+            width: 3px;
+            background: linear-gradient(to top, #6366f1, #ec4899);
+            border-radius: 3px;
+            transition: height 0.05s ease, transform 0.05s ease;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+        }
+        .audio-wave .bar:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(236, 72, 153, 0.8);
+        }
+        .upload-area {
+            border: 2px dashed var(--primary-color);
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: var(--secondary-color);
+            background-color: rgba(99, 102, 241, 0.1);
+        }
+        .btn-primary {
+            background-color: var(--primary-color);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+    <div class="w-full max-w-md glass-morphism rounded-2xl p-4 sm:p-6 shadow-lg">
+        <h1 class="text-2xl sm:text-3xl font-bold text-center mb-4 sm:mb-6 bg-gradient-to-r from-indigo-400 to-purple-500 text-transparent bg-clip-text">音乐播放器</h1>
+        
+        <div class="lyrics-section mb-6 sm:mb-8">
+            <h2 class="text-lg sm:text-xl font-semibold mb-3 text-center">歌词</h2>
+            <div class="lyrics-container glass-morphism rounded-lg p-4" id="lyricsContainer">
+                <p class="text-center text-text-secondary">上传LRC文件以显示歌词</p>
+            </div>
+
+        <div class="audio-visualization mb-6 sm:mb-8">
+            <div class="audio-wave" id="audioWave">
+                <!-- Audio wave bars will be generated here -->
+            </div>
+
+        <div class="player-controls mb-6 sm:mb-8">
+            <div class="flex justify-between items-center gap-2 mb-3">
+                <button id="switchBtn" class="btn-primary text-white font-semibold py-1.5 px-3 rounded-full flex items-center gap-1 text-xs sm:text-sm flex-1 justify-center">
+                    <i data-lucide="refresh-cw" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                    <span class="whitespace-nowrap">原唱/伴奏</span>
+                </button>
+                <button id="playBtn" class="btn-primary text-white font-semibold py-1.5 px-3 rounded-full flex items-center gap-1 text-xs sm:text-sm flex-1 justify-center">
+                    <i data-lucide="play" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                    <span class="whitespace-nowrap">播放</span>
+                </button>
+                <div class="text-xs text-text-secondary whitespace-nowrap flex-shrink-0" id="currentTime">00:00/00:00</div>
+            </div>
+            <div class="relative w-full">
+                <input type="range" id="progressBar" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer" value="0">
+            </div>
+        </div>
+
+        <div class="upload-section">
+            <h2 class="text-lg sm:text-xl font-semibold mb-3">上传文件</h2>
+            <div class="grid grid-cols-1 gap-4">
+                <div class="upload-area rounded-lg p-4 text-center cursor-pointer" id="originalUpload">
+                    <i data-lucide="music" class="mx-auto mb-2"></i>
+                    <p class="text-xs sm:text-sm text-text-secondary truncate w-full">原唱</p>
+                </div>
+                <input type="file" id="originalFile" class="hidden">
+                <div class="upload-area rounded-lg p-4 text-center cursor-pointer" id="accompanimentUpload">
+                    <i data-lucide="music" class="mx-auto mb-2"></i>
+                    <p class="text-xs sm:text-sm text-text-secondary truncate w-full">伴奏</p>
+                </div>
+                <input type="file" id="accompanimentFile" class="hidden">
+                <div class="upload-area rounded-lg p-4 text-center cursor-pointer" id="lyricsUpload">
+                    <i data-lucide="file-text" class="mx-auto mb-2"></i>
+                    <p class="text-xs sm:text-sm text-text-secondary truncate w-full">LRC歌词</p>
+                </div>
+                <input type="file" id="lyricsFile" class="hidden">
+            </div>
+    </div>
+
+    <audio id="audioPlayer" src=""></audio>
+
+    <script>
+        lucide.createIcons();
+
+        const audioPlayer = document.getElementById('audioPlayer');
+        const playBtn = document.getElementById('playBtn');
+        const switchBtn = document.getElementById('switchBtn');
+        const progressBar = document.getElementById('progressBar');
+        const currentTimeEl = document.getElementById('currentTime');
+        const lyricsContainer = document.getElementById('lyricsContainer');
+        const audioWave = document.getElementById('audioWave');
+
+        let originalSrc = '';
+        let accompanimentSrc = '';
+        let currentSrc = '';
+        let lyrics = [];
+        let isPlaying = false;
+
+        // Initialize audio wave
+        function initAudioWave() {
+            audioWave.innerHTML = '';
+            // Increase the number of bars to fill the width
+            for (let i = 0; i < 50; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.animationDelay = `${i * 0.01}s`;
+                audioWave.appendChild(bar);
+            }
+        }
+
+        // Set up audio visualization
+        let audioContext;
+        let analyser;
+        let dataArray;
+        let source;
+
+        function setupAudioVisualization() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                const bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+                source = audioContext.createMediaElementSource(audioPlayer);
+                source.connect(analyser);
+                analyser.connect(audioContext.destination);
+            }
+        }
+
+        // Update audio wave based on audio data with enhanced visualization
+        function updateAudioWave() {
+            if (!analyser) return;
+
+            analyser.getByteFrequencyData(dataArray);
+            const bars = audioWave.querySelectorAll('.bar');
+            const barCount = bars.length;
+
+            for (let i = 0; i < barCount; i++) {
+                // Map frequency data to bars with more dynamic range
+                const dataIndex = Math.floor(i * (dataArray.length / barCount));
+                let barHeight = (dataArray[dataIndex] / 255);
+                
+                // Apply a power curve to make the visualization more dynamic
+                barHeight = Math.pow(barHeight, 1.5);
+                
+                // Scale to full height with some minimum
+                const scaledHeight = Math.max(barHeight * 100, 5);
+                bars[i].style.height = `${scaledHeight}%`;
+                
+                // Add some randomness for a more lively effect
+                const randomOffset = (Math.random() - 0.5) * 2;
+                bars[i].style.transform = `translateY(${randomOffset}px)`;
+                
+                // Adjust opacity based on height
+                bars[i].style.opacity = 0.7 + (barHeight * 0.3);
+            }
+
+            requestAnimationFrame(updateAudioWave);
+        }
+
+        // Parse LRC lyrics
+        function parseLRC(lrcContent) {
+            const lines = lrcContent.split('\n');
+            const lrcRegex = /\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/;
+            lyrics = [];
+
+            lines.forEach(line => {
+                const match = line.match(lrcRegex);
+                if (match) {
+                    const minutes = parseInt(match[1]);
+                    const seconds = parseInt(match[2]);
+                    const milliseconds = parseInt(match[3]);
+                    const time = minutes * 60 + seconds + milliseconds / 1000;
+                    const text = match[4].trim();
+                    if (text) {
+                        lyrics.push({ time, text });
+                    }
+                }
+            });
+
+            displayLyrics();
+        }
+
+        // Display lyrics
+        function displayLyrics() {
+            lyricsContainer.innerHTML = '';
+            if (lyrics.length === 0) {
+                lyricsContainer.innerHTML = '<p class="text-center text-text-secondary">暂无歌词</p>';
+                return;
+            }
+
+            lyrics.forEach((line, index) => {
+                const p = document.createElement('p');
+                p.className = 'lyric-line text-center my-2';
+                p.id = `lyric-${index}`;
+                p.textContent = line.text;
+                lyricsContainer.appendChild(p);
+            });
+        }
+
+        // Update active lyric line
+        function updateActiveLyric() {
+            const currentTime = audioPlayer.currentTime;
+            let activeIndex = -1;
+
+            for (let i = lyrics.length - 1; i >= 0; i--) {
+                if (currentTime >= lyrics[i].time) {
+                    activeIndex = i;
+                    break;
+                }
+            }
+
+            document.querySelectorAll('.lyric-line').forEach((line, index) => {
+                if (index === activeIndex) {
+                    line.classList.add('active');
+                    // Scroll to active line
+                    line.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    line.classList.remove('active');
+                }
+            });
+        }
+
+        // Format time
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Update progress bar and time
+        function updateProgress() {
+            const { currentTime, duration } = audioPlayer;
+            progressBar.value = (currentTime / duration) * 100;
+            currentTimeEl.textContent = `${formatTime(currentTime)} / ${formatTime(duration)}`;
+            updateActiveLyric();
+        }
+
+        // Play/Pause toggle
+        function togglePlay() {
+            if (audioPlayer.src === '') return;
+            
+            if (isPlaying) {
+                audioPlayer.pause();
+                playBtn.innerHTML = '<i data-lucide="play"></i><span>播放</span>';
+                audioWave.style.opacity = '0.5';
+                if (audioContext) {
+                    audioContext.suspend();
+                }
+            } else {
+                audioPlayer.play();
+                playBtn.innerHTML = '<i data-lucide="pause"></i><span>暂停</span>';
+                audioWave.style.opacity = '1';
+                if (!audioContext) {
+                    setupAudioVisualization();
+                } else if (audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+                updateAudioWave();
+            }
+            isPlaying = !isPlaying;
+            lucide.createIcons();
+        }
+
+        // Switch between original and accompaniment
+        function switchAudio() {
+            if (originalSrc === '' || accompanimentSrc === '') {
+                alert('请先上传原唱和伴奏文件');
+                return;
+            }
+            
+            const wasPlaying = isPlaying;
+            const currentTime = audioPlayer.currentTime;
+            if (wasPlaying) {
+                audioPlayer.pause();
+                if (audioContext) {
+                    audioContext.suspend();
+                }
+            }
+
+            currentSrc = currentSrc === originalSrc ? accompanimentSrc : originalSrc;
+            audioPlayer.src = currentSrc;
+            audioPlayer.loop = true; // Ensure loop is enabled when switching sources
+            
+            // Set the time to the current time before switching
+            audioPlayer.currentTime = currentTime;
+
+            // Update button text to reflect the current mode
+            const isOriginal = currentSrc === originalSrc;
+            switchBtn.innerHTML = `<i data-lucide="refresh-cw"></i><span>${isOriginal ? '伴奏' : '原唱'}</span>`;
+
+            if (wasPlaying) {
+                audioPlayer.play();
+                if (audioContext) {
+                    audioContext.resume();
+                }
+                updateAudioWave();
+            } else {
+                // If not playing, start playing the new source
+                audioPlayer.play().then(() => {
+                    playBtn.innerHTML = '<i data-lucide="pause"></i><span>暂停</span>';
+                    audioWave.style.opacity = '1';
+                    if (!audioContext) {
+                        setupAudioVisualization();
+                    } else if (audioContext.state === 'suspended') {
+                        audioContext.resume();
+                    }
+                    updateAudioWave();
+                    isPlaying = true;
+                    lucide.createIcons();
+                }).catch(error => {
+                    console.error("播放失败:", error);
+                });
+            }
+            lucide.createIcons();
+        }
+
+        // Event listeners
+        playBtn.addEventListener('click', togglePlay);
+        switchBtn.addEventListener('click', switchAudio);
+
+        audioPlayer.addEventListener('timeupdate', updateProgress);
+
+        audioPlayer.addEventListener('ended', () => {
+            // Loop is already enabled, so we just need to update the UI
+            playBtn.innerHTML = '<i data-lucide="play"></i><span>播放</span>';
+            isPlaying = false;
+            lucide.createIcons();
+        });
+
+        progressBar.addEventListener('input', () => {
+            audioPlayer.currentTime = (progressBar.value / 100) * audioPlayer.duration;
+        });
+
+
+        // File upload handlers
+        document.getElementById('originalUpload').addEventListener('click', () => {
+            document.getElementById('originalFile').click();
+        });
+
+        document.getElementById('accompanimentUpload').addEventListener('click', () => {
+            document.getElementById('accompanimentFile').click();
+        });
+
+        document.getElementById('lyricsUpload').addEventListener('click', () => {
+            document.getElementById('lyricsFile').click();
+        });
+
+        document.getElementById('originalFile').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                // Check if the file is an audio file
+                if (file.type.startsWith('audio/')) {
+                    originalSrc = URL.createObjectURL(file);
+                    if (currentSrc === '' || currentSrc === originalSrc) {
+                        currentSrc = originalSrc;
+                        audioPlayer.src = currentSrc;
+                        audioPlayer.loop = true; // Enable loop when loading the first file
+                    }
+                    document.querySelector('#originalUpload p').textContent = file.name;
+                } else {
+                    alert('请选择音频文件');
+                }
+            }
+        });
+
+        document.getElementById('accompanimentFile').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                // Check if the file is an audio file
+                if (file.type.startsWith('audio/')) {
+                    accompanimentSrc = URL.createObjectURL(file);
+                    document.querySelector('#accompanimentUpload p').textContent = file.name;
+                } else {
+                    alert('请选择音频文件');
+                }
+            }
+        });
+
+        document.getElementById('lyricsFile').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                // Check if the file is a text file (assuming .lrc is a text file)
+                if (file.type === 'text/plain' || file.name.endsWith('.lrc')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        parseLRC(e.target.result);
+                    };
+                    reader.readAsText(file);
+                    document.querySelector('#lyricsUpload p').textContent = file.name;
+                } else {
+                    alert('请选择LRC歌词文件');
+                }
+            }
+        });
+
+        // Initialize
+        initAudioWave();
+    </script>
+
+</body></html>
